@@ -1,0 +1,58 @@
+{% extends 'layout/base.html' %}
+{% block title %}Bếp - Danh sách chế biến{% endblock %}
+
+{% block head %}
+<!-- Tự làm mới mỗi 3 giây để nhận đơn thời gian thực -->
+<meta http-equiv="refresh" content="3">
+{% endblock %}
+
+{% block content %}
+<h3 class="text-info text-center mb-3">DANH SÁCH MÓN CHẾ BIẾN (BẾP)</h3>
+
+{% if items %}
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>STT</th>
+            <th>Bàn số</th>
+            <th>Món ăn</th>
+            <th>Số lượng</th>
+            <th>Trạng thái</th>
+            <th>Ghi chú</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ item.order.table.table_number }}</strong></td>
+            <td>{{ item.dish.name }}</td>
+            <td>{{ item.pending_quantity }}</td>
+            <td>
+                {% if item.status.value == 'COOKING' %}
+                    <span class="badge bg-warning text-dark">Đang nấu</span>
+                {% else %}
+                    <span class="badge bg-secondary">Chờ nấu</span>
+                {% endif %}
+            </td>
+            <td>{{ item.note or '' }}</td>
+            <td>
+                <form method="post" action="/kitchen/update/{{ item.id }}" class="m-0">
+                    {% if item.status.value == 'PENDING' %}
+                        <input type="hidden" name="status" value="COOKING">
+                        <button type="submit" class="btn btn-warning btn-sm">Bắt đầu nấu</button>
+                    {% else %}
+                        <input type="hidden" name="status" value="COMPLETED">
+                        <button type="submit" class="btn btn-success btn-sm">Hoàn tất</button>
+                    {% endif %}
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="alert alert-info text-center">Hiện không có món nào cần chế biến.</div>
+{% endif %}
+{% endblock %}

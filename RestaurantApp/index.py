@@ -18,7 +18,13 @@ def load_user(user_id):
 
 @app.context_processor
 def common_attributes():
-    return {"status_labels": STATUS_LABELS}
+    notis = []
+    if current_user.is_authenticated and current_user.role in (UserRole.WAITER, UserRole.ADMIN):
+        notis = dao.get_unread_notifications()
+    return {
+        "status_labels": STATUS_LABELS,
+        "unread_notis": notis,
+    }
 
 
 def redirect_by_role(user):
@@ -106,8 +112,26 @@ def waiter_add_item(table_id):
 
 
 @app.route("/kitchen")
+@role_required(UserRole.KITCHEN, UserRole.ADMIN)
 def kitchen_dashboard():
-    return "Trang Bếp - <a href='/logout'>Đăng xuất</a>"
+    items = dao.get_pending_kitchen_items()
+    return render_template("kitchen/index.html", items=items)
+
+
+@app.route("/kitchen/update/<int:detail_id>", methods=["POST"])
+@role_required(UserRole.KITCHEN, UserRole.ADMIN)
+def kitchen_update_status(detail_id):
+    new_status = request.form.get("status")
+    if new_status in ("COOKING", "COMPLETED"):
+        dao.update_kitchen_item_status(detail_id, new_status)
+    return redirect(url_for("kitchen_dashboard"))
+
+
+@app.route("/notifications/<int:noti_id>/read", methods=["POST"])
+@role_required(UserRole.WAITER, UserRole.ADMIN)
+def read_notification(noti_id):
+    dao.mark_notification_read(noti_id)
+    return redirect(request.referrer or url_for("waiter_tables"))
 
 
 @app.route("/cashier")

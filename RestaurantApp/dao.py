@@ -1,6 +1,7 @@
 import hashlib
 from RestaurantApp import db
 from RestaurantApp.models import User
+from RestaurantApp.models import Notification
 
 
 def auth_user(username, password):
@@ -99,3 +100,44 @@ def add_item_to_table_order(table_id, waiter_id, dish_id, quantity=1, note=""):
 
     db.session.commit()
     return order
+
+def get_pending_kitchen_items():
+    items = (
+        OrderDetail.query.join(Order)
+        .filter(
+            Order.status == OrderStatus.OPEN,
+            OrderDetail.status != ItemStatus.COMPLETED,
+        )
+        .order_by(OrderDetail.updated_at.asc())
+        .all()
+    )
+    return [d for d in items if d.pending_quantity > 0]
+
+
+def update_kitchen_item_status(detail_id, new_status_str):
+    detail = db.session.get(OrderDetail, int(detail_id))
+    if not detail:
+        return None
+
+    new_status = ItemStatus[new_status_str]
+    detail.status = new_status
+
+    if new_status == ItemStatus.COMPLETED:
+        cooked = detail.pending_quantity or detail.quantity
+        detail.served_quantity = detail.quantity
+        msg = f"Bàn {detail.order.table.table_number} - {detail.dish.name} (x{cooked}) đã chế biến xong!"
+        db.session.add(Notification(order_detail_id=detail.id, message=msg))
+
+    db.session.commit()
+    return detail
+
+
+def get_unread_notifications():
+    return Notification.query.filter_by(is_read=False).order_by(Notification.created_at.desc()).all()
+
+
+def mark_notification_read(noti_id):
+    noti = db.session.get(Notification, int(noti_id))
+    if noti:
+        noti.is_read = True
+        db.session.commit()
