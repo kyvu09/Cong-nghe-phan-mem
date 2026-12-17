@@ -1,7 +1,6 @@
 import hashlib
-from RestaurantApp import db
-from RestaurantApp.models import User
-from RestaurantApp.models import Notification
+from RestaurantApp import db, utils
+from RestaurantApp.models import User, Notification, Invoice
 
 
 def auth_user(username, password):
@@ -141,3 +140,39 @@ def mark_notification_read(noti_id):
     if noti:
         noti.is_read = True
         db.session.commit()
+
+
+def load_open_orders():
+    return Order.query.filter_by(status=OrderStatus.OPEN).order_by(Order.created_at.asc()).all()
+
+
+def load_recent_invoices(limit=10):
+    return Invoice.query.order_by(Invoice.created_at.desc()).limit(limit).all()
+
+
+def get_order_by_id(order_id):
+    return db.session.get(Order, int(order_id))
+
+
+def pay_order(order_id, cashier_id):
+    order = get_order_by_id(order_id)
+    if not order or not order.details:
+        return None
+    if order.status == OrderStatus.PAID:
+        return order.invoice
+
+    bill = utils.calculate_bill(order.details)
+    invoice = Invoice(
+        order_id=order.id,
+        cashier_id=cashier_id,
+        subtotal=bill["subtotal"],
+        discount=bill["discount"],
+        vat=bill["vat"],
+        total_amount=bill["total_amount"],
+    )
+    order.status = OrderStatus.PAID
+    order.table.status = TableStatus.AVAILABLE  # Trả bàn về trạng thái Trống
+
+    db.session.add(invoice)
+    db.session.commit()
+    return invoice

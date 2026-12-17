@@ -1,0 +1,57 @@
+{% extends 'layout/base.html' %}
+{% block title %}Thu ngân - Thanh toán{% endblock %}
+{% block content %}
+<h3 class="text-info text-center mb-3">QUẦY THU NGÂN</h3>
+
+<h5>Các bàn đang chờ thanh toán</h5>
+{% if open_orders %}
+<table class="table table-bordered mb-4">
+    <thead class="table-light">
+        <tr>
+            <th>Mã phiếu</th>
+            <th>Bàn số</th>
+            <th>Giờ mở</th>
+            <th>Phục vụ</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for o in open_orders %}
+        <tr>
+            <td>#{{ o.id }}</td>
+            <td><strong>Bàn {{ o.table.table_number }}</strong></td>
+            <td>{{ o.created_at.strftime('%H:%M %d/%m/%Y') }}</td>
+            <td>{{ o.waiter.name }}</td>
+            <td><a href="/cashier/order/{{ o.id }}" class="btn btn-success btn-sm">Xem &amp; Thanh toán</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="alert alert-secondary">Hiện không có bàn nào đang mở.</div>
+{% endif %}
+
+<h5>Hóa đơn đã thanh toán gần đây</h5>
+<table class="table table-sm table-striped">
+    <thead>
+        <tr>
+            <th>Mã HĐ</th>
+            <th>Bàn</th>
+            <th>Thời gian</th>
+            <th>Tổng thanh toán</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for inv in recent_invoices %}
+        <tr>
+            <td>#{{ inv.id }}</td>
+            <td>Bàn {{ inv.order.table.table_number }}</td>
+            <td>{{ inv.created_at.strftime('%H:%M %d/%m/%Y') }}</td>
+            <td><strong>{{ "{:,.0f}".format(inv.total_amount) }} VNĐ</strong></td>
+            <td><a href="/cashier/order/{{ inv.order_id }}" class="btn btn-outline-primary btn-sm">Xem / In</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

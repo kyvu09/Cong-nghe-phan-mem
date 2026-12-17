@@ -1,0 +1,55 @@
+{% extends 'layout/base.html' %}
+{% block title %}Hóa đơn thanh toán{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width: 700px;">
+    <div class="card-body">
+        <h3 class="text-center">HÓA ĐƠN THANH TOÁN</h3>
+        <p class="text-center text-muted mb-3">
+            Bàn số: <strong>{{ order.table.table_number }}</strong> |
+            Ngày: {{ (order.invoice.created_at if order.invoice else order.created_at).strftime('%d/%m/%Y %H:%M') }}
+        </p>
+
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Món ăn</th>
+                    <th>Số lượng</th>
+                    <th>Đơn giá</th>
+                    <th>Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in order.details %}
+                <tr>
+                    <td>{{ d.dish.name }}</td>
+                    <td>{{ d.quantity }}</td>
+                    <td>{{ "{:,.0f}".format(d.unit_price) }}</td>
+                    <td>{{ "{:,.0f}".format(d.quantity * d.unit_price) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="text-end">
+            <p class="mb-1">Tổng cộng món: <strong>{{ "{:,.0f}".format(bill.subtotal) }} VNĐ</strong></p>
+            <p class="mb-1">Giảm giá (5% nếu &gt; 500.000đ): <strong>- {{ "{:,.0f}".format(bill.discount) }} VNĐ</strong></p>
+            <p class="mb-1">Thuế VAT (10%): <strong>+ {{ "{:,.0f}".format(bill.vat) }} VNĐ</strong></p>
+            <h4 class="text-danger mt-2">Thành tiền phải trả: {{ "{:,.0f}".format(bill.total_amount) }} VNĐ</h4>
+        </div>
+
+        <div class="mt-4 d-flex justify-content-between d-print-none">
+            <a href="/cashier" class="btn btn-secondary">Quay lại</a>
+            <div>
+                {% if order.status.value == 'OPEN' %}
+                <form method="post" class="d-inline">
+                    <button type="submit" class="btn btn-success">Xác nhận thanh toán</button>
+                </form>
+                {% else %}
+                <span class="badge bg-success me-2">ĐÃ THANH TOÁN</span>
+                <button type="button" class="btn btn-primary" onclick="window.print()">In hóa đơn</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

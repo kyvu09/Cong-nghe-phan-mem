@@ -1,6 +1,6 @@
 from flask import render_template, request, redirect, url_for
 from flask_login import login_user, logout_user, current_user
-from RestaurantApp import app, db, login, dao
+from RestaurantApp import app, db, login, dao, utils
 from RestaurantApp.models import UserRole
 from RestaurantApp.utils import role_required
 
@@ -135,8 +135,28 @@ def read_notification(noti_id):
 
 
 @app.route("/cashier")
+@role_required(UserRole.CASHIER, UserRole.ADMIN)
 def cashier_dashboard():
-    return "Trang Thu ngân - <a href='/logout'>Đăng xuất</a>"
+    return render_template(
+        "cashier/index.html",
+        open_orders=dao.load_open_orders(),
+        recent_invoices=dao.load_recent_invoices(10),
+    )
+
+
+@app.route("/cashier/order/<int:order_id>", methods=["GET", "POST"])
+@role_required(UserRole.CASHIER, UserRole.ADMIN)
+def cashier_checkout(order_id):
+    order = dao.get_order_by_id(order_id)
+    if not order:
+        return redirect(url_for("cashier_dashboard"))
+
+    if request.method == "POST":
+        dao.pay_order(order.id, current_user.id)
+        return redirect(url_for("cashier_checkout", order_id=order.id))
+
+    bill = utils.calculate_bill(order.details)
+    return render_template("cashier/invoice.html", order=order, bill=bill)
 
 @app.route("/login-admin", methods=["POST"])
 def admin_login_process():
