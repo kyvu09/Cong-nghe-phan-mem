@@ -1,3 +1,4 @@
+from datetime import date
 from flask import redirect, flash, request
 from flask_admin import Admin, AdminIndexView, expose, BaseView
 from flask_admin.contrib.sqla import ModelView
@@ -5,7 +6,7 @@ from flask_admin.theme import Bootstrap4Theme
 from flask_login import current_user, logout_user
 from wtforms.validators import DataRequired, NumberRange, ValidationError
 
-from RestaurantApp import app, db
+from RestaurantApp import app, db, dao
 from RestaurantApp.models import Category, Dish, DiningTable, OrderDetail, UserRole
 
 
@@ -89,7 +90,18 @@ class MyAdminIndexView(AdminIndexView):
 class MyStatView(BaseView):
     @expose("/")
     def index(self):
-        return self.render("admin/stats.html")
+        mode = request.args.get("mode", "day")
+        date_val = request.args.get("date_val", date.today().isoformat())
+        month_val = request.args.get("month_val", date.today().strftime("%Y-%m"))
+
+        stats = dao.get_revenue_stats(mode=mode, date_str=date_val, month_str=month_val)
+        return self.render(
+            "admin/stats.html",
+            mode=mode,
+            date_val=date_val,
+            month_val=month_val,
+            stats=stats,
+        )
 
     def is_accessible(self):
         return current_user.is_authenticated and current_user.role == UserRole.ADMIN

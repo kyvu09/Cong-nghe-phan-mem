@@ -8,7 +8,7 @@ app.config['SECRET_KEY'] = 'restaurant-btl-detai10-secret-key'
 app.config["SQLALCHEMY_DATABASE_URI"] = (
     "mysql+pymysql://root:kyvu2609@localhost/restaurantdb?charset=utf8mb4"
 )
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = True
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 app.config["VAT_RATE"] = 0.10
 app.config["DISCOUNT_THRESHOLD"] = 500000

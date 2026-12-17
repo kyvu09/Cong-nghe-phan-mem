@@ -1,4 +1,6 @@
 import hashlib
+from datetime import date
+from sqlalchemy import func, extract
 from RestaurantApp import db, utils
 from RestaurantApp.models import User, Notification, Invoice
 
@@ -176,3 +178,52 @@ def pay_order(order_id, cashier_id):
     db.session.add(invoice)
     db.session.commit()
     return invoice
+
+
+def get_revenue_stats(mode="day", date_str=None, month_str=None):
+    today = date.today()
+
+    inv_query = db.session.query(
+        func.coalesce(func.sum(Invoice.total_amount), 0),
+        func.count(Invoice.id),
+    )
+
+    dish_query = (
+        db.session.query(
+            Dish.code,
+            Dish.name,
+            func.sum(OrderDetail.quantity).label("total_qty"),
+            func.sum(OrderDetail.quantity * OrderDetail.unit_price).label("total_rev"),
+        )
+        .join(OrderDetail, OrderDetail.dish_id == Dish.id)
+        .join(Order, Order.id == OrderDetail.order_id)
+        .join(Invoice, Invoice.order_id == Order.id)
+    )
+
+    if mode == "month":
+        year, month = map(int, month_str.split("-")) if month_str else (today.year, today.month)
+        inv_query = inv_query.filter(
+            extract("year", Invoice.created_at) == year,
+            extract("month", Invoice.created_at) == month,
+        )
+        dish_query = dish_query.filter(
+            extract("year", Invoice.created_at) == year,
+            extract("month", Invoice.created_at) == month,
+        )
+    else:
+        target = date_str or today.isoformat()
+        inv_query = inv_query.filter(func.date(Invoice.created_at) == target)
+        dish_query = dish_query.filter(func.date(Invoice.created_at) == target)
+
+    total_revenue, total_invoices = inv_query.first()
+    top_dishes = (
+        dish_query.group_by(Dish.id, Dish.code, Dish.name)
+        .order_by(func.sum(OrderDetail.quantity).desc())
+        .all()
+    )
+
+    return {
+        "total_revenue": float(total_revenue or 0),
+        "total_invoices": int(total_invoices or 0),
+        "top_dishes": top_dishes,
+    }

@@ -1,4 +1,89 @@
 {% extends 'admin/master.html' %}
 {% block body %}
-<h3 class="text-info text-center">BÁO CÁO DOANH THU</h3>
+<h3 class="text-info text-center my-3">BÁO CÁO DOANH THU &amp; TOP MÓN BÁN CHẠY</h3>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <form method="get" class="form-inline">
+            <input type="hidden" name="mode" value="day">
+            <input type="date" name="date_val" value="{{ date_val }}" class="form-control mr-2">
+            <button type="submit" class="btn btn-primary">Lọc theo ngày</button>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <form method="get" class="form-inline justify-content-md-end">
+            <input type="hidden" name="mode" value="month">
+            <input type="month" name="month_val" value="{{ month_val }}" class="form-control mr-2">
+            <button type="submit" class="btn btn-success">Lọc theo tháng</button>
+        </form>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="alert alert-success text-center">
+            <h5>Tổng doanh thu</h5>
+            <h3>{{ "{:,.0f}".format(stats.total_revenue) }} VNĐ</h3>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="alert alert-info text-center">
+            <h5>Tổng số hóa đơn</h5>
+            <h3>{{ stats.total_invoices }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <h5>Top món bán chạy</h5>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Mã món</th>
+                    <th>Tên món</th>
+                    <th>Số lượng bán</th>
+                    <th>Doanh thu (VNĐ)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in stats.top_dishes %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ d[0] }}</td>
+                    <td>{{ d[1] }}</td>
+                    <td>{{ d[2] }}</td>
+                    <td>{{ "{:,.0f}".format(d[3]) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted">Chưa có dữ liệu.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-md-5">
+        <h5 class="text-center">Biểu đồ tròn tỉ lệ món</h5>
+        <canvas id="dishPieChart"></canvas>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const labels = [{% for d in stats.top_dishes %}{{ d[1]|tojson }},{% endfor %}];
+const data = [{% for d in stats.top_dishes %}{{ d[2] }},{% endfor %}];
+if (labels.length > 0) {
+    new Chart(document.getElementById("dishPieChart"), {
+        type: "pie",
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: ["#ff6384", "#36a2eb", "#ffce56", "#4bc0c0", "#9966ff", "#ff9f40"]
+            }]
+        }
+    });
+}
+</script>
 {% endblock %}
